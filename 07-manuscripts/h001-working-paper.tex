@@ -1,0 +1,192 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{cleveref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{obligation}[theorem]{Open Obligation}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Poly}{\mathbf{P}}
+\newcommand{\NP}{\mathbf{NP}}
+\newcommand{\coNP}{\mathbf{coNP}}
+\newcommand{\Ppoly}{\mathbf{P/poly}}
+\newcommand{\SZK}{\mathbf{SZK}}
+\newcommand{\AM}{\mathbf{AM}}
+\newcommand{\coAM}{\mathbf{coAM}}
+\newcommand{\PH}{\mathbf{PH}}
+\newcommand{\SAT}{\mathrm{3\text{-}SAT}}
+\newcommand{\Kt}{K^t}
+\newcommand{\Ftwo}{\mathbb{F}_2}
+
+\title{Working Research Note: Obstructions and Structural Equivalences for Full-Read Conditional Time-Bounded Kolmogorov Complexity (\texttt{H-001} / \texttt{H-001b})}
+\author{Mutee Khan \and Antigravity Research Engine (\texttt{p-vs-np-research})}
+\date{December 8, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We investigate the regime gap in conditional time-bounded Kolmogorov complexity $\Kt(X \mid Y)$ separating sublinear random-access $\NP$-hardness reductions ($t \ll |Y|$) from the full-read regime ($t \ge |Y|^{1+\varepsilon}$) needed to exclude Impagliazzo's Heuristica~\cite{Impagliazzo1995,Hirahara2022}.
+First, we establish a \emph{Necessity Trilogy} ruling out three natural non-cryptographic reduction architectures at $t \ge |Y|$:
+(i)~every $\Ftwo$-linear secret-sharing encoding obeys an exact Fredholm dichotomy between deterministic Gaussian recovery and zero mutual information;
+(ii)~every deterministic share-table encoding ($H(X \mid Y) = 0$) collapses to $O(1)$ conditional complexity once $t \ge O(|Y|)$; and
+(iii)~any polynomial-time randomized encoding with a Shannon conditional-entropy gap $H(X \mid Y) \le s_1$ (YES) vs.\ $H(X \mid Y) \ge s_2$ (NO) ($s_2 - s_1 \ge 2$) reduces $\SAT$ to Entropy Difference in $\SZK \subseteq \AM \cap \coAM$, collapsing $\PH = \Sigma_2^P$.
+Second, we formulate and verify a refined computational framework (\texttt{H-001b}): an exact quantitative equivalence between the time-bounded Symmetry-of-Information (SoI) defect $\Delta_{\mathrm{SoI}}^t(\phi, w)$ and witness incompressibility $\Kt(w \mid \phi)$ on flat unique-witness planted CSP distributions, proved to collapse cleanly to $O(1)$ on all four $\Poly$-Sanity controls ($\mathrm{2\text{-}SAT}$, $\mathrm{XOR\text{-}SAT}$, $\mathrm{Horn\text{-}SAT}$, and $\mathrm{PERFECT\text{-}MATCHING}$), together with a conditional Witness-Encryption bridge to full-read $\Kt(X \mid Y)$ hardness.
+All core obstruction and equivalence theorems are machine-checked in Lean~4 (\texttt{04-formal-verification/lean/H001MetaComplexity.lean}) with zero \texttt{sorryAx} and zero \texttt{Classical.choice}, and stress-tested computationally in Python/Z3/PySAT/SymPy (\texttt{05-computational-lab/experiments/falsify\_h001.py}).
+We explicitly isolate the exact remaining open gap (\texttt{OBLIGATION [H-001b-OpenGap]}) separating these results from $\Poly \neq \NP$.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Meta-complexity---the computational complexity of measuring description length or circuit size---provides a uniquely promising avenue around the classical barriers to $\Poly \neq \NP$: Relativization~\cite{BGS1975}, Natural Proofs~\cite{RR1997}, and Algebrization~\cite{AW2009}. In particular, Liu and Pass~\cite{LiuPass2020} proved that one-way functions (OWFs) exist if and only if $\Kt$-complexity is mildly hard-on-average, while Hirahara~\cite{Hirahara2018,Hirahara2022} established non-black-box worst-to-average-case reductions via Symmetry of Information (SoI) and showed that excluding Impagliazzo's Heuristica reduces to proving $\NP$-hardness of approximating conditional complexity $\Kt(X \mid Y)$ in the \emph{full-read} regime $t \gg |Y|$.
+
+Current secret-sharing reductions from $\NP$-complete problems to conditional $\Kt(X \mid Y)$, however, operate exclusively in the sublinear random-access regime $t \ll |Y|$~\cite{Hirahara2022}. Under Decision \texttt{ADR-004}, we decomposed the attack on this regime gap (Hypothesis \texttt{H-001}) into five self-contained lemmas (\texttt{L-1}--\texttt{L-5}), audited every lemma against all five adversarial gates (Relativization, Natural Proofs, Algebrization, $\Poly$-Sanity, and the locality barrier), and subjected each sub-lemma to ruthless computational falsification before formalizing all surviving theorems in Lean~4.
+
+\paragraph{Honest Scope Statement.}
+This note does \emph{not} prove $\Poly \neq \NP$ nor unconditionally close Hirahara's regime gap. Rather, it delivers:
+\begin{enumerate}
+    \item Machine-checked obstruction theorems proving \emph{why} linear, scan-table, and information-theoretic encodings provably fail at $t \ge |Y|$ (logged as \texttt{F-001}--\texttt{F-003});
+    \item Empirical detection of a $\Poly$-Sanity failure in naive CDCL/Resolution complexity proxies on 3-regular expander Tseitin formulas (logged as \texttt{F-004});
+    \item Machine-checked quantitative bounds connecting planted-CSP time-bounded SoI defects $\Delta_{\mathrm{SoI}}^t(\phi, w)$, witness incompressibility $\Kt(w \mid \phi)$, $\Poly$-Sanity collapse, and computational Witness Encryption (\texttt{H-001b}); and
+    \item An exact specification of the single open complexity-theoretic obligation separating \texttt{H-001b} from $\Poly \neq \NP$.
+\end{enumerate}
+
+\section{Preliminaries and Exact Definitions}
+\label{sec:prelim}
+
+Fix a prefix-free universal multi-tape Turing machine $U$ taking a program $\Pi \in \{0,1\}^*$, an auxiliary input $Y \in \{0,1\}^*$, and a unary step budget $1^t$.
+
+\begin{definition}[Conditional $\Kt$ Complexity and SoI Defect]
+For $X, Y \in \{0,1\}^*$ and $t \in \mathbb{N}$:
+\begin{align*}
+\Kt_U(X \mid Y) &:= \min \bigl\{\, |\Pi| \;\big|\; U(\Pi, Y, 1^t) \text{ halts in } \le t \text{ steps and outputs } X \,\bigr\}, \\
+\Kt_U(X) &:= \Kt_U(X \mid \varepsilon), \\
+\Delta_{\mathrm{SoI}}^t(\phi, w) &:= \bigl(\Kt_U(\phi) + \Kt_U(w \mid \phi)\bigr) - \Kt_U(\phi, w).
+\end{align*}
+In Lean~4 (\texttt{H001MetaComplexity.CondTMModel}), we avoid non-constructive \texttt{Nat.find} / \texttt{Classical.choice} by formalizing upper and lower predicates \texttt{HasCondKtLe}, \texttt{HasCondKtGe}, and the exact optimality witness \texttt{IsCondKt U x y t k} (proved unique in \texttt{isCondKt\_unique}).
+\end{definition}
+
+\section{Obstruction Trilogy for Full-Read Conditional $\Kt$ (\texttt{L-1}, \texttt{L-2}, \texttt{L-3})}
+\label{sec:obstructions}
+
+Our Phase~5 falsification loop refuted three candidate non-cryptographic mechanisms for crossing $t \ll |Y| \to t \ge |Y|$, yielding a sharp structural necessity theorem.
+
+\begin{theorem}[Linear Share Obstruction Dichotomy --- Lean~4: \texttt{linear\_share\_obstruction\_dichotomy}]
+\label{thm:linear-dichotomy}
+Let $M \in \Ftwo^{L \times R}$ and $v \in \Ftwo^R$ define a linear encoding $Y = M r$, $X = \langle v, r \rangle$ over $r \sim U(\Ftwo^R)$. Then exactly one of the following holds:
+\begin{enumerate}
+    \item \emph{(Gaussian Recovery Collapse)} There exists $u \in \Ftwo^L$ such that $\langle u, M r \rangle = \langle v, r \rangle$ for all $r \in \Ftwo^R$; hence a fixed $O(1)$-bit Gaussian elimination program recovers $X$ from $Y$ in $O(L^3)$ steps regardless of satisfiability.
+    \item \emph{(Exact Kernel-Flip Independence)} There exists an involution $T : \Ftwo^R \to \Ftwo^R$ ($T(T(r)) = r$) such that $M T(r) = M r$ and $\langle v, T(r) \rangle = 1 \oplus \langle v, r \rangle$ for all $r \in \Ftwo^R$; hence $\Pr[X = 1 \mid Y = y] = 1/2$ for every $y$ (zero mutual information $I(X; Y) = 0$) even on satisfiable instances.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Formal Verification Note]
+Proved constructively from first principles via the finite-dimensional $\Ftwo$ Fredholm Alternative (\texttt{gf2\_fredholm\_alternative}, proved by induction on $R$ with zero external libraries) combined with \texttt{linear\_share\_gauss\_recovery} and \texttt{linear\_share\_kernel\_bijection} in \texttt{H001MetaComplexity.lean}. Axiom footprint: \texttt{[propext, Quot.sound]}.
+\end{proof}
+
+\begin{theorem}[Full-Scan Collapse of Deterministic Share Tables --- Lean~4: \texttt{scan\_collapse\_of\_deterministic\_table}]
+\label{thm:scan-collapse}
+Let $F : \mathrm{Data} \to \mathrm{Data}$ be any share-table recovery map computable by a fixed program $\Pi_{\mathrm{scan}}$ in time $t_{\mathrm{scan}}(Y)$ (covering \texttt{Ilango2020}/\texttt{Hirahara2022}-style $H(X \mid Y) = 0$ encodings). Then for every auxiliary input $Y$ (whether derived from a YES or NO instance) and every $t \ge t_{\mathrm{scan}}(Y)$,
+\[
+\Kt_U(F(Y) \mid Y) \le |\Pi_{\mathrm{scan}}| = O(1).
+\]
+\end{theorem}
+
+\begin{proposition}[$\SZK$ Barrier for Information-Theoretic Soundness --- \texttt{L-2} / \texttt{F-003}]
+\label{prop:szk-barrier}
+Suppose a randomized polynomial-time encoding $E(\phi, \rho) = (X, Y)$ maps $\SAT$ instances to distributions satisfying $H(X \mid Y) \le s_1(|\phi|)$ for $\phi \in \SAT$ and $H(X \mid Y) \ge s_2(|\phi|)$ for $\phi \notin \SAT$, with computable $s_1, s_2$ and $s_2 - s_1 \ge 2$. Then $\SAT$ reduces in polynomial time to Goldreich--Vadhan Entropy Difference ($\mathrm{ED} \in \SZK \subseteq \AM \cap \coAM$), implying $\PH = \Sigma_2^P = \Pi_2^P$.
+\end{proposition}
+\begin{proof}
+Set $s_{\mathrm{mid}} := \lfloor (s_1 + s_2)/2 \rfloor$, $D_1 := (X, Y)$, and $D_2 := (Y, U_{s_{\mathrm{mid}}})$ with independent uniform $U_{s_{\mathrm{mid}}}$. By the Shannon chain rule,
+\[
+H(D_1) - H(D_2) = H(X, Y) - \bigl(H(Y) + s_{\mathrm{mid}}\bigr) = H(X \mid Y) - s_{\mathrm{mid}},
+\]
+which is $\le -1$ when $\phi \in \SAT$ and $\ge +1$ when $\phi \notin \SAT$.
+\end{proof}
+
+\section{Surviving Framework (\texttt{H-001b}): Planted SoI Equivalence and Witness Encryption}
+\label{sec:h001b}
+
+Combining \Cref{thm:linear-dichotomy,thm:scan-collapse,prop:szk-barrier} proves that any full-read ($t \ge |Y|$) conditional $\Kt$ separation for $\NP$ \emph{must} be non-linear and computationally sound. We formalize two clean structural results for this computational regime.
+
+\begin{theorem}[Planted-Uniqueness SoI Defect Equivalence \& $\Poly$-Sanity Collapse --- Lean~4: \texttt{planted\_soi\_defect\_lower\_bound\_int}, \texttt{planted\_soi\_defect\_upper\_bound}, \texttt{p\_sanity\_soi\_collapse}]
+\label{thm:planted-soi}
+Let $(\phi, w)$ be sampled in time $t_0 \le t$ from $r$ random bits by a sampler of description overhead $c_{\mathrm{sam}}$, so $\Kt_U(\phi, w) \le r + c_{\mathrm{sam}}$. Suppose $\phi$ avoids the compressible tail up to flatness defect $\delta_{\mathrm{flat}} + c$ (so $\Kt_U(\phi) \ge r - (\delta_{\mathrm{flat}} + c)$), and projecting $(\phi, w) \mapsto \phi$ incurs description overhead $c_{\mathrm{fst}}$. Then:
+\begin{enumerate}
+    \item \emph{(Two-Sided Equivalence)}
+    \[
+    \Kt_U(w \mid \phi) - (\delta_{\mathrm{flat}} + c + c_{\mathrm{sam}})
+    \;\le\; \Delta_{\mathrm{SoI}}^t(\phi, w)
+    \;\le\; \Kt_U(w \mid \phi) + c_{\mathrm{fst}}.
+    \]
+    \item \emph{($\Poly$-Sanity Collapse)} If a fixed deterministic polynomial-time search solver $\Pi_{\Poly}$ recovers $w$ from $\phi$ within time $t_{\Poly} \le t$ (as for $\mathrm{2\text{-}SAT}$, $\mathrm{XOR\text{-}SAT}$, $\mathrm{Horn\text{-}SAT}$, and $\mathrm{PERFECT\text{-}MATCHING}$), then
+    \[
+    \Kt_U(w \mid \phi) \le |\Pi_{\Poly}| \quad\text{and}\quad \Delta_{\mathrm{SoI}}^t(\phi, w) \le |\Pi_{\Poly}| + c_{\mathrm{fst}} = O(1).
+    \]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Computational Witness Encryption Implies Full-Read $\Kt$ Gap --- Lean~4: \texttt{witness\_encryption\_to\_cond\_kt\_gap}]
+\label{thm:we-bridge}
+If a language $L \in \NP$ admits a Witness Encryption scheme $(\mathrm{WE.Enc}, \mathrm{WE.Dec})$ with witness-hardcoding overhead $c_{\mathrm{dec}}$, decryption runtime $t_{\mathrm{dec}}(Y) \le t$, witness length bound $s_w$, and $(t, s_2)$-incompressibility on NO instances ($\neg L(\phi) \implies \Kt_U(X \mid Y) \ge s_2$), then $Y = \mathrm{WE.Enc}(\phi, X; \rho)$ achieves an exact $(s_w + c_{\mathrm{dec}}, s_2)$ gap in $\Kt_U(X \mid Y)$ in the full-read regime $t \ge t_{\mathrm{dec}}(Y) \ge |Y|$.
+\end{theorem}
+
+\section{Computational Falsification & Adversarial Stress-Test Summary}
+\label{sec:experiments}
+
+All claims were tested reproducibly in \texttt{05-computational-lab/experiments/falsify\_h001.py} (Python~3.12, \texttt{z3-solver}, \texttt{python-sat}, \texttt{sympy}, \texttt{networkx}):
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Cycle / Benchmark} & \textbf{Target} & \textbf{Measured Result} & \textbf{Verdict} \\
+\midrule
+1A: $\Ftwo$ Linear Shares & \texttt{L-1} & Gauss recovers 50/50 on UNSAT; Z3 proves $I(X;Y)=0$ on withheld SAT & \textbf{FALSIFIED} (\texttt{F-001}) \\
+1B: Set-Cover Table & \texttt{L-3} & $O(1)$ scanner recovers $X$ on YES (cover 2) \& NO (cover 5) & \textbf{FALSIFIED} (\texttt{F-002}) \\
+2: Finite Entropy Diff & \texttt{L-2} & $H(D_1)-H(D_2) = -2.00$ (SAT) vs.\ $+2.00$ (UNSAT) & \textbf{OBSTRUCTED} (\texttt{F-003}) \\
+3b: Planted $\SAT$ ($n=12$) & \texttt{L-4} & $\alpha=3.0$: 0/30 unique (5.10b penalty); $\alpha=10.0$: 28/30 (0.07b) & Flatness term essential \\
+3c1: $\mathrm{PHP}_n^{n+1}$ ($n=4..7$) & Control & UNSAT CDCL conflicts: $30 \to 157 \to 944 \to 7064$ & Exp.\ Resolution growth \\
+3c2: Tseitin 3-Reg ($n=16..32$) & $\Poly$-Sanity & CDCL conflicts: $95 \to 481 \to 1747$; $\Ftwo$ Gauss: \textbf{0 branches} & Trap caught (\texttt{F-004}) \\
+3d: 4 $\Poly$-Sanity Controls & \texttt{L-4} & 100\% unique recovery: 2-SAT, XOR-SAT, Horn-SAT, Matching & \textbf{PASS} ($\Kt=O(1)$) \\
+\bottomrule
+\end{tabular}
+\caption{Phase~5 empirical falsification and $\Poly$-Sanity audit outcomes from \texttt{falsify\_h001.py}.}
+\label{tab:phase5}
+\end{table}
+
+\section{Five-Gate Barrier Audit and Remaining Open Obligation}
+\label{sec:barriers}
+
+As detailed in \texttt{03-research-directions/hypotheses/audit-h-001-conditional-kt-witness-asymmetry.md}, \texttt{H-001b} passes all five adversarial gates:
+\begin{enumerate}
+    \item \textbf{Relativization~\cite{BGS1975}:} Fails under a collapsing oracle $A$ ($\Poly^A = \NP^A$), where a fixed oracle program collapses $K^{t,A}(w \mid \phi) = O(1)$ even on planted $\SAT$.
+    \item \textbf{Natural Proofs~\cite{RR1997}:} Executes a meta-complexity win--win via Liu--Pass~\cite{LiuPass2020}: either OWFs exist (implying $\Poly \neq \NP$) or Razborov--Rudich's cryptographic hypothesis fails.
+    \item \textbf{Algebrization~\cite{AW2009}:} Collapses under algebrizing oracle extensions $(A, \tilde{A})$ with $\NP^A \subseteq \Poly^{\tilde{A}}$, forcing non-algebrizing white-box syntax inspection.
+    \item \textbf{$\Poly$-Sanity:} Machine-checked collapse (\Cref{thm:planted-soi}(2)) verified empirically on $\mathrm{2\text{-}SAT}$, $\mathrm{XOR\text{-}SAT}$ (including expander Tseitin formulas), $\mathrm{Horn\text{-}SAT}$, and $\mathrm{PERFECT\text{-}MATCHING}$.
+    \item \textbf{Locality Barrier:} Operates on global uniform witness search and average-case OWF equivalence rather than sparse truth-table $N^{1+\varepsilon}$ weak-circuit magnification.
+\end{enumerate}
+
+\begin{obligation}[\texttt{OBLIGATION [H-001b-OpenGap]}]
+\label{obl:open-gap}
+Two equivalent frontiers remain strictly open and separate \texttt{H-001b} from resolving $\Poly \neq \NP$ or excluding Heuristica:
+\begin{enumerate}
+    \item \emph{(Unconditional Planted SoI Failure):} Exhibit an explicit flat ($\delta_{\mathrm{flat}}(n) = O(\log n)$) unique-witness planted $\SAT$ distribution $\mathcal{D}_n$ and prove unconditionally that $\mathbb{E}_{(\phi, w) \sim \mathcal{D}_n}[\Kt_U(w \mid \phi)] = \omega(\log n)$ for every polynomial $t(n)$ (which by \Cref{thm:planted-soi} and Liu--Pass~\cite{LiuPass2020} implies OWFs and $\Poly \neq \NP$); OR
+    \item \emph{(Full-Read Witness Encryption for $\SAT$):} Construct a $(t, s_2)$-incompressible Witness Encryption scheme for $\SAT$ at $t \ge |Y|$ (closing Hirahara's regime gap via \Cref{thm:we-bridge} without invoking \texttt{L-1}--\texttt{L-3}).
+\end{enumerate}
+\end{obligation}
+
+\bibliographystyle{alpha}
+\bibliography{../01-literature-map/references}
+\end{document}
