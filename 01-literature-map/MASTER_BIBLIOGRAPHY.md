@@ -9,13 +9,13 @@
 
 | ID | Year | Authors | Title | Venue / Identifier | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `Cook1971` | 1971 | S. A. Cook | *The complexity of theorem-proving procedures* | STOC 1971, pp. 151–158 | Starter deconstruction in `papers/01-foundations/` |
-| `Karp1972` | 1972 | R. M. Karp | *Reducibility among combinatorial problems* | Complexity of Computer Computations, 1972 | Queued |
-| `Levin1973` | 1973 | L. A. Levin | *Universal sequential search problems* | Probl. Peredachi Inf. 9(3), 1973 | Queued |
-| `Fagin1974` | 1974 | R. Fagin | *Generalized first-order spectra and polynomial-time recognizable sets* | SIAM-AMS Proc. 7, 1974 | Queued |
-| `Ladner1975` | 1975 | R. E. Ladner | *On the structure of polynomial time reducibility* | JACM 22(1), 1975 | Queued |
-| `Valiant1979` | 1979 | L. G. Valiant | *Completeness classes in algebra* | STOC 1979, pp. 249–261 | Queued |
-| `KarpLipton1980` | 1980 | R. M. Karp, R. J. Lipton | *Some connections between nonuniform and uniform complexity classes* | STOC 1980, pp. 302–309 | Queued |
+| `Cook1971` | 1971 | S. A. Cook | *The complexity of theorem-proving procedures* | STOC 1971, pp. 151–158 | Verified Line-by-Line in `papers/01-foundations/` |
+| `Karp1972` | 1972 | R. M. Karp | *Reducibility among combinatorial problems* | Complexity of Computer Computations, 1972 | Verified Line-by-Line + Z3 in `papers/01-foundations/` |
+| `Levin1973` | 1973 | L. A. Levin | *Universal sequential search problems* | Probl. Peredachi Inf. 9(3), 1973 | Audited in `Cook1971` & `Impagliazzo1995` |
+| `Fagin1974` | 1974 | R. Fagin | *Generalized first-order spectra and polynomial-time recognizable sets* | SIAM-AMS Proc. 7, 1974 | Verified Line-by-Line in `papers/01-foundations/` |
+| `Ladner1975` | 1975 | R. E. Ladner | *On the structure of polynomial time reducibility* | JACM 22(1), 1975 | Verified Line-by-Line in `papers/01-foundations/` |
+| `Valiant1979` | 1979 | L. G. Valiant | *Completeness classes in algebra* | STOC 1979, pp. 249–261 | Queued (Phase 3) |
+| `KarpLipton1980` | 1980 | R. M. Karp, R. J. Lipton | *Some connections between nonuniform and uniform complexity classes* | STOC 1980, pp. 302–309 | Verified Line-by-Line + Lean 4 in `papers/01-foundations/` |
 | `Cook2000` | 2000 | S. A. Cook | *The P versus NP Problem* | Clay Mathematics Institute Official Description | Mapped in `00-problem-statement/` |
 
 ---
@@ -24,10 +24,10 @@
 
 | ID | Year | Authors | Title | Venue / Identifier | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `BGS1975` | 1975 | T. Baker, J. Gill, R. Solovay | *Relativizations of the $\mathcal{P} =? \mathcal{NP}$ question* | SIAM J. Comput. 4(4), 1975 | Starter deconstruction in `papers/02-barriers/` |
-| `RR1997` | 1997 | A. A. Razborov, S. Rudich | *Natural proofs* | JCSS 55(1), 1997 (STOC 1994) | Starter deconstruction in `papers/02-barriers/` |
-| `AW2009` | 2009 | S. Aaronson, A. Wigderson | *Algebrization: A new barrier in complexity theory* | TOCT 1(1), 2009 / `arXiv:0802.3269` (ECCC TR08-005) | Starter deconstruction in `papers/02-barriers/` |
-| `Impagliazzo1995` | 1995 | R. Impagliazzo | *A personal view of average-case complexity* | Structures 1995 (Five Worlds) | Queued |
+| `BGS1975` | 1975 | T. Baker, J. Gill, R. Solovay | *Relativizations of the $\mathcal{P} =? \mathcal{NP}$ question* | SIAM J. Comput. 4(4), 1975 | Verified Line-by-Line in `papers/02-barriers/` |
+| `RR1997` | 1997 | A. A. Razborov, S. Rudich | *Natural proofs* | JCSS 55(1), 1997 (STOC 1994) | Verified Line-by-Line in `papers/02-barriers/` |
+| `AW2009` | 2009 | S. Aaronson, A. Wigderson | *Algebrization: A new barrier in complexity theory* | TOCT 1(1), 2009 / ECCC TR08-005 (`doi:10.1145/1490270.1490272`) | Verified Line-by-Line in `papers/02-barriers/` |
+| `Impagliazzo1995` | 1995 | R. Impagliazzo | *A personal view of average-case complexity* | Structures 1995 (Five Worlds) | Verified Line-by-Line in `papers/02-barriers/` |
 
 ---
 
