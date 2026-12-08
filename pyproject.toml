@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "p-vs-np-research"
+version = "0.1.0"
+description = "End-to-end mathematical research, literature deconstruction, barrier auditing, and computational falsification workspace for P vs NP."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "sympy>=1.12",
+    "numpy>=1.26",
+    "networkx>=3.2",
+    "z3-solver>=4.12.5",
+    "python-sat>=1.8.dev12",
+    "pytest>=8.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.4",
+    "mypy>=1.10",
+]
